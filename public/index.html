@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Connect Chat</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input, button { padding: 8px; font-size: 14px; }
+    input { flex: 1; }
+    #messages { border: 1px solid #ccc; height: 260px; overflow-y: auto; padding: 10px; margin-bottom: 10px; }
+    .msg { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <h2>Real-Time Chat</h2>
+  <div class="row">
+    <input id="username" placeholder="Your name" value="Aditi" />
+    <input id="room" placeholder="Room" value="general" />
+    <button id="joinBtn">Join Room</button>
+  </div>
+  <div id="messages"></div>
+  <div class="row">
+    <input id="text" placeholder="Type a message..." />
+    <button id="sendBtn">Send</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const messagesDiv = document.getElementById("messages");
+    const usernameInput = document.getElementById("username");
+    const roomInput = document.getElementById("room");
+    const textInput = document.getElementById("text");
+
+    function appendMessage(text) {
+      const div = document.createElement("div");
+      div.className = "msg";
+      div.textContent = text;
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    document.getElementById("joinBtn").addEventListener("click", () => {
+      socket.emit("joinRoom", roomInput.value.trim() || "general");
+    });
+
+    document.getElementById("sendBtn").addEventListener("click", () => {
+      const text = textInput.value.trim();
+      if (!text) return;
+      socket.emit("chatMessage", {
+        room: roomInput.value.trim() || "general",
+        sender: usernameInput.value.trim() || "Anonymous",
+        text
+      });
+      textInput.value = "";
+    });
+
+    socket.on("systemMessage", (msg) => appendMessage("* " + msg));
+    socket.on("chatMessage", (data) => {
+      appendMessage(`[${data.room}] ${data.sender}: ${data.text}`);
+    });
+  </script>
+</body>
+</html>
